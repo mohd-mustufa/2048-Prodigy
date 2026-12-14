@@ -6,12 +6,11 @@ const newGameBtn = document.getElementById("new-game-btn");
 
 let grid;
 function startNewGame(btnClick = false) {
-	if (btnClick) {
-		localStorage.setItem("2048-whiz-score", 0);
-	}
-	if (!btnClick && localStorage.getItem("2048-whiz-gameState")) {
-		generatePrevBoard();
+	const savedBoard = btnClick ? null : loadSavedBoard();
+	if (savedBoard) {
+		generatePrevBoard(savedBoard);
 	} else {
+		localStorage.setItem("2048-whiz-score", 0);
 		generateNewBoard();
 	}
 
@@ -35,9 +34,22 @@ function setScore() {
 	bestScore.innerText = localStorage.getItem("2048-whiz-highscore") || 0;
 }
 
+// Returns the saved board, or null if there is none or it is corrupt
+function loadSavedBoard() {
+	try {
+		const board = JSON.parse(localStorage.getItem("2048-whiz-gameState"));
+		const isTile = (v) => v === 0 || (Number.isInteger(v) && v >= 2 && Math.log2(v) % 1 === 0);
+		if (Array.isArray(board) && board.length === 16 && board.every(isTile) && board.some((v) => v > 0)) {
+			return board;
+		}
+	} catch {
+		// Not valid JSON: fall through and start a new game
+	}
+	return null;
+}
+
 // Generating previous state of the board
-function generatePrevBoard() {
-	const prevState = JSON.parse(localStorage.getItem("2048-whiz-gameState"));
+function generatePrevBoard(prevState) {
 	gameBoard.innerHTML = "";
 	grid = new Grid(gameBoard);
 	grid.cells.forEach((cell, index) => {
