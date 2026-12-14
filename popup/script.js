@@ -4,8 +4,15 @@ import Tile from "./Tile.js";
 const gameBoard = document.getElementById("game-board");
 const newGameBtn = document.getElementById("new-game-btn");
 
+// Keys pressed while tiles slide are played right after (at most this many)
+const MAX_QUEUED_KEYS = 2;
+
 let grid;
 let score = 0;
+let isMoving = false;
+let isInputLocked = false;
+let queuedKeys = [];
+
 function startNewGame(btnClick = false) {
 	const savedBoard = btnClick ? null : loadSavedBoard();
 	if (savedBoard) {
@@ -19,7 +26,7 @@ function startNewGame(btnClick = false) {
 
 	setScore();
 	addGameOverDiv();
-	setUpInput();
+	resetInput();
 }
 
 newGameBtn.addEventListener("click", () => {
@@ -104,47 +111,46 @@ function addGameOverDiv() {
 	gameBoard.appendChild(gameOverDiv);
 }
 
-function setUpInput() {
-	document.addEventListener("keydown", handleInput, { once: true });
+const moves = {
+	ArrowUp: [canMoveUp, moveUp],
+	ArrowDown: [canMoveDown, moveDown],
+	ArrowLeft: [canMoveLeft, moveLeft],
+	ArrowRight: [canMoveRight, moveRight],
+};
+
+document.addEventListener("keydown", (e) => {
+	if (!moves[e.key] || isInputLocked) return;
+	if (isMoving) {
+		if (queuedKeys.length < MAX_QUEUED_KEYS) queuedKeys.push(e.key);
+		return;
+	}
+	handleInput(e.key);
+});
+
+function resetInput() {
+	isMoving = false;
+	isInputLocked = false;
+	queuedKeys = [];
 }
 
-async function handleInput(e) {
-	const moveGrid = grid;
-	switch (e.key) {
-		case "ArrowUp":
-			if (!canMoveUp()) {
-				setUpInput();
-				return;
-			}
-			await moveUp();
-			break;
-		case "ArrowDown":
-			if (!canMoveDown()) {
-				setUpInput();
-				return;
-			}
-			await moveDown();
-			break;
-		case "ArrowLeft":
-			if (!canMoveLeft()) {
-				setUpInput();
-				return;
-			}
-			await moveLeft();
-			break;
-		case "ArrowRight":
-			if (!canMoveRight()) {
-				setUpInput();
-				return;
-			}
-			await moveRight();
-			break;
-		default:
-			setUpInput();
-			return;
+// Plays the next key that was pressed while tiles were sliding
+function playQueuedKey() {
+	const key = queuedKeys.shift();
+	if (key) handleInput(key);
+}
+
+async function handleInput(key) {
+	const [canMoveThisWay, moveThisWay] = moves[key];
+	if (!canMoveThisWay()) {
+		playQueuedKey();
+		return;
 	}
+	const moveGrid = grid;
+	isMoving = true;
+	await moveThisWay();
 	// A new game was started while this move was animating: drop this move
 	if (grid !== moveGrid) return;
+	isMoving = false;
 
 	const mergedValues = grid.cells.map((cell) => cell.mergeTiles());
 	addScore(mergedValues.reduce((sum, value) => sum + value, 0));
@@ -157,6 +163,8 @@ async function handleInput(e) {
 	);
 
 	if (!canMoveUp() && !canMoveDown() && !canMoveLeft() && !canMoveRight()) {
+		isInputLocked = true;
+		queuedKeys = [];
 		const gameOver = document.getElementById("game-over");
 		localStorage.setItem("2048-whiz-score", 0);
 		localStorage.removeItem("2048-whiz-gameState");
@@ -168,7 +176,7 @@ async function handleInput(e) {
 		return;
 	}
 
-	setUpInput();
+	playQueuedKey();
 }
 
 function moveUp() {
