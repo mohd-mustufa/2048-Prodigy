@@ -46,15 +46,19 @@ export default class Tile {
 	}
 
 	// Resolves when the tile's slide (or its "show" animation) finishes.
+	// Falls back to a timeout so the game can never hang waiting for an event
+	// that does not fire (e.g. when the browser cancels or restarts the transition).
 	awaitForTransition(animation = false) {
 		return new Promise((resolve) => {
 			const eventName = animation ? "animationend" : "transitionend";
 			const done = (e) => {
 				// Only the slide counts; ignore e.g. the color fade after a merge
-				if (!animation && e.propertyName !== "top" && e.propertyName !== "left") return;
+				if (e && !animation && e.propertyName !== "top" && e.propertyName !== "left") return;
+				clearTimeout(timer);
 				this.#tileElement.removeEventListener(eventName, done);
 				resolve();
 			};
+			const timer = setTimeout(done, animation ? 300 : 150);
 			this.#tileElement.addEventListener(eventName, done);
 		});
 	}
