@@ -20,7 +20,11 @@ function startNewGame(btnClick = false) {
 	setUpInput();
 }
 
-newGameBtn.addEventListener("click", () => startNewGame(true));
+newGameBtn.addEventListener("click", () => {
+	// Drop focus so a later Space/Enter doesn't press the button again
+	newGameBtn.blur();
+	startNewGame(true);
+});
 startNewGame();
 
 // Setting the score
