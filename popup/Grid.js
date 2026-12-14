@@ -107,27 +107,13 @@ class Cell {
 		);
 	}
 
+	// Merges the tile that slid onto this one; returns the new value (0 if none)
 	mergeTiles() {
-		if (!this.#tile || !this.#mergeTile) return;
+		if (!this.#tile || !this.#mergeTile) return 0;
 		this.#tile.value = this.#tile.value + this.#mergeTile.value;
-		this.#populateScores();
 		this.#mergeTile.remove();
 		this.#mergeTile = null;
-	}
-
-	#populateScores() {
-		const currentScoreContainer = document.getElementById("score");
-		const bestScoreContainer = document.getElementById("best");
-		const currentScore =
-			parseInt(currentScoreContainer.innerText) + parseInt(this.#tile.value);
-		const bestScore = localStorage.getItem("2048-whiz-highscore") || 0;
-
-		currentScoreContainer.innerText = currentScore;
-		localStorage.setItem("2048-whiz-score", currentScore);
-		if (currentScore > bestScore) {
-			localStorage.setItem("2048-whiz-highscore", currentScore);
-			bestScoreContainer.innerText = currentScore;
-		}
+		return this.#tile.value;
 	}
 }
 

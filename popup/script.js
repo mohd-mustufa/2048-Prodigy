@@ -5,13 +5,16 @@ const gameBoard = document.getElementById("game-board");
 const newGameBtn = document.getElementById("new-game-btn");
 
 let grid;
+let score = 0;
 function startNewGame(btnClick = false) {
 	const savedBoard = btnClick ? null : loadSavedBoard();
 	if (savedBoard) {
 		generatePrevBoard(savedBoard);
+		score = Number(localStorage.getItem("2048-whiz-score")) || 0;
 	} else {
-		localStorage.setItem("2048-whiz-score", 0);
 		generateNewBoard();
+		score = 0;
+		localStorage.setItem("2048-whiz-score", 0);
 	}
 
 	setScore();
@@ -26,12 +29,22 @@ newGameBtn.addEventListener("click", () => {
 });
 startNewGame();
 
-// Setting the score
+// Showing the current and best score
 function setScore() {
-	const currentScore = document.getElementById("score");
-	const bestScore = document.getElementById("best");
-	currentScore.innerText = localStorage.getItem("2048-whiz-score") || 0;
-	bestScore.innerText = localStorage.getItem("2048-whiz-highscore") || 0;
+	document.getElementById("score").innerText = score;
+	document.getElementById("best").innerText =
+		localStorage.getItem("2048-whiz-highscore") || 0;
+}
+
+// Adding merged tile values to the score and saving the best score
+function addScore(points) {
+	if (points === 0) return;
+	score += points;
+	localStorage.setItem("2048-whiz-score", score);
+	if (score > (Number(localStorage.getItem("2048-whiz-highscore")) || 0)) {
+		localStorage.setItem("2048-whiz-highscore", score);
+	}
+	setScore();
 }
 
 // Returns the saved board, or null if there is none or it is corrupt
@@ -133,7 +146,8 @@ async function handleInput(e) {
 	// A new game was started while this move was animating: drop this move
 	if (grid !== moveGrid) return;
 
-	grid.cells.forEach((cell) => cell.mergeTiles());
+	const mergedValues = grid.cells.map((cell) => cell.mergeTiles());
+	addScore(mergedValues.reduce((sum, value) => sum + value, 0));
 
 	const newTile = new Tile(gameBoard);
 	grid.randomEmptyCell().tile = newTile;
