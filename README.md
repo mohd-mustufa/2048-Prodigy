@@ -8,7 +8,7 @@ Welcome to 2048 Prodigy, a Chrome extension that brings the classic 2048 game to
 - **Offline Playability:** Forget about the need for an internet connection – 2048 Prodigy allows you to enjoy its challenges anytime, anywhere, even offline.
 - **Sleek UI:** Experience a visually appealing user interface designed for a seamless gaming experience.
 - **Browser Accessibility:** With 2048 Prodigy as a browser extension, start your gaming journey with just a click, eliminating the need to navigate to a separate website.
-- **Mind-Boosting Benefits:** Immerse yourself in 2048 Prodigy to witness improvements in cognitive function, memory, and problem-solving skills.
+- **Quick Brain Teaser:** A short, satisfying puzzle that gets you thinking ahead, perfect for a quick break.
 
 ## Installation
 
@@ -17,7 +17,7 @@ Welcome to 2048 Prodigy, a Chrome extension that brings the classic 2048 game to
    - Visit the [2048 Prodigy page on the Chrome Web Store](https://chromewebstore.google.com/detail/2048-prodigy/pbmflncmhbpagbhaanepaemcniocljhp) and click on "Add to Chrome" to install the extension.
 
 2. **Manual Installation:**
-   - Download the extension files from the [GitHub](#) page.
+   - Download the extension files from the [GitHub repository](https://github.com/mohd-mustufa/2048-Prodigy) (Code → Download ZIP).
    - Unzip the files to a local directory.
    - Open Chrome and go to `chrome://extensions/`.
    - Enable "Developer mode" at the top-right.
@@ -30,7 +30,8 @@ Welcome to 2048 Prodigy, a Chrome extension that brings the classic 2048 game to
 3. A new tile with a value of either 2 or 4 appears randomly in an empty spot on the board every turn.
 4. Tiles slide as far as possible in the chosen direction until reaching the grid's edge or colliding with another tile.
 5. When two tiles with the same number collide, they merge into a tile with the total value of the two tiles. The resulting tile cannot merge again in the same move.
-6. The game concludes when the grid is full, and no further moves are possible.
+6. Reach the 2048 tile to win, then keep going for a higher score.
+7. The game concludes when the grid is full, and no further moves are possible.
 
 ## Feedback and Support
 
@@ -39,6 +40,10 @@ You are welcome to provide any feedback or suggestions that you may have. Feel f
 ## Contributions
 
 Contributions to this project are highly appreciated. If you'd like to make any improvements, simply fork the repository and submit a pull request with your changes.
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).
 
 <hr>
 
