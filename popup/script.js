@@ -4,36 +4,79 @@ import Tile from "./Tile.js";
 const gameBoard = document.getElementById("game-board");
 const newGameBtn = document.getElementById("new-game-btn");
 
+// Keys pressed while tiles slide are played right after (at most this many)
+const MAX_QUEUED_KEYS = 2;
+const WIN_VALUE = 2048;
+
 let grid;
+let score = 0;
+let hasWon = false;
+let isMoving = false;
+let isInputLocked = false;
+let queuedKeys = [];
+
 function startNewGame(btnClick = false) {
-	if (btnClick) {
-		localStorage.setItem("2048-whiz-score", 0);
-	}
-	if (!btnClick && localStorage.getItem("2048-whiz-gameState")) {
-		generatePrevBoard();
+	const savedBoard = btnClick ? null : loadSavedBoard();
+	if (savedBoard) {
+		generatePrevBoard(savedBoard);
+		score = Number(localStorage.getItem("2048-whiz-score")) || 0;
+		hasWon =
+			localStorage.getItem("2048-whiz-won") === "true" ||
+			savedBoard.some((value) => value >= WIN_VALUE);
 	} else {
 		generateNewBoard();
+		score = 0;
+		hasWon = false;
+		localStorage.setItem("2048-whiz-score", 0);
+		localStorage.removeItem("2048-whiz-won");
 	}
 
 	setScore();
-	addGameOverDiv();
-	setUpInput();
+	addOverlays();
+	resetInput();
 }
 
-newGameBtn.addEventListener("click", () => startNewGame(true));
+newGameBtn.addEventListener("click", () => {
+	// Drop focus so a later Space/Enter doesn't press the button again
+	newGameBtn.blur();
+	startNewGame(true);
+});
 startNewGame();
 
-// Setting the score
+// Showing the current and best score
 function setScore() {
-	const currentScore = document.getElementById("score");
-	const bestScore = document.getElementById("best");
-	currentScore.innerText = localStorage.getItem("2048-whiz-score") || 0;
-	bestScore.innerText = localStorage.getItem("2048-whiz-highscore") || 0;
+	document.getElementById("score").innerText = score;
+	document.getElementById("best").innerText =
+		localStorage.getItem("2048-whiz-highscore") || 0;
+}
+
+// Adding merged tile values to the score and saving the best score
+function addScore(points) {
+	if (points === 0) return;
+	score += points;
+	localStorage.setItem("2048-whiz-score", score);
+	if (score > (Number(localStorage.getItem("2048-whiz-highscore")) || 0)) {
+		localStorage.setItem("2048-whiz-highscore", score);
+	}
+	setScore();
+}
+
+// Returns the saved board, or null if there is none or it is corrupt
+function loadSavedBoard() {
+	try {
+		const board = JSON.parse(localStorage.getItem("2048-whiz-gameState"));
+		const isTile = (v) => v === 0 || (Number.isInteger(v) && v >= 2 && Math.log2(v) % 1 === 0);
+		if (Array.isArray(board) && board.length === 16 && board.every(isTile) && board.some((v) => v > 0)) {
+			return board;
+		}
+	} catch {
+		// Not valid JSON: fall through and start a new game
+	}
+	return null;
 }
 
 // Generating previous state of the board
-function generatePrevBoard() {
-	const prevState = JSON.parse(localStorage.getItem("2048-whiz-gameState"));
+function generatePrevBoard(prevState) {
 	gameBoard.innerHTML = "";
 	grid = new Grid(gameBoard);
 	grid.cells.forEach((cell, index) => {
@@ -55,65 +98,88 @@ function generateNewBoard() {
 	);
 }
 
-// Adds the game-over div to the the gameBoard
-function addGameOverDiv() {
-	const gameOverDiv = document.createElement("div");
-	gameOverDiv.className = "game-over";
-	gameOverDiv.id = "game-over";
-
-	const gameOverTextDiv = document.createElement("div");
-	gameOverTextDiv.className = "game-over-text";
-	gameOverTextDiv.textContent = "Game Over";
-	gameOverDiv.appendChild(gameOverTextDiv);
-
-	const playAgainButton = document.createElement("button");
-	playAgainButton.id = "restart";
-	playAgainButton.textContent = "Play Again";
-	playAgainButton.addEventListener("click", () => startNewGame(true));
-	gameOverDiv.appendChild(playAgainButton);
-
-	gameBoard.appendChild(gameOverDiv);
+// Adds the "Game Over" and "You Win!" messages to the gameBoard
+function addOverlays() {
+	gameBoard.appendChild(
+		createOverlay("game-over", "Game Over", "restart", "Play Again", () =>
+			startNewGame(true)
+		)
+	);
+	const gameWon = createOverlay("game-won", "You Win!", "keep-going", "Keep Going", () => {
+		gameWon.classList.remove("show");
+		isInputLocked = false;
+	});
+	gameBoard.appendChild(gameWon);
 }
 
-function setUpInput() {
-	document.addEventListener("keydown", handleInput, { once: true });
+function createOverlay(id, text, buttonId, buttonText, onClick) {
+	const overlay = document.createElement("div");
+	overlay.className = "overlay";
+	overlay.id = id;
+
+	const textDiv = document.createElement("div");
+	textDiv.textContent = text;
+	overlay.appendChild(textDiv);
+
+	const button = document.createElement("button");
+	button.id = buttonId;
+	button.textContent = buttonText;
+	button.addEventListener("click", () => {
+		button.blur();
+		onClick();
+	});
+	overlay.appendChild(button);
+	return overlay;
 }
 
-async function handleInput(e) {
-	switch (e.key) {
-		case "ArrowUp":
-			if (!canMoveUp()) {
-				setUpInput();
-				return;
-			}
-			await moveUp();
-			break;
-		case "ArrowDown":
-			if (!canMoveDown()) {
-				setUpInput();
-				return;
-			}
-			await moveDown();
-			break;
-		case "ArrowLeft":
-			if (!canMoveLeft()) {
-				setUpInput();
-				return;
-			}
-			await moveLeft();
-			break;
-		case "ArrowRight":
-			if (!canMoveRight()) {
-				setUpInput();
-				return;
-			}
-			await moveRight();
-			break;
-		default:
-			setUpInput();
-			return;
+const moves = {
+	ArrowUp: [canMoveUp, moveUp],
+	ArrowDown: [canMoveDown, moveDown],
+	ArrowLeft: [canMoveLeft, moveLeft],
+	ArrowRight: [canMoveRight, moveRight],
+};
+
+document.addEventListener("keydown", (e) => {
+	if (!moves[e.key] || isInputLocked) return;
+	if (isMoving) {
+		if (queuedKeys.length < MAX_QUEUED_KEYS) queuedKeys.push(e.key);
+		return;
 	}
-	grid.cells.forEach((cell) => cell.mergeTiles());
+	handleInput(e.key);
+});
+
+function resetInput() {
+	isMoving = false;
+	isInputLocked = false;
+	queuedKeys = [];
+}
+
+// Plays the next key that was pressed while tiles were sliding
+function playQueuedKey() {
+	const key = queuedKeys.shift();
+	if (key) handleInput(key);
+}
+
+async function handleInput(key) {
+	const [canMoveThisWay, moveThisWay] = moves[key];
+	if (!canMoveThisWay()) {
+		playQueuedKey();
+		return;
+	}
+	const moveGrid = grid;
+	isMoving = true;
+	await moveThisWay();
+	// A new game was started while this move was animating: drop this move
+	if (grid !== moveGrid) return;
+	isMoving = false;
+
+	const mergedValues = grid.cells.map((cell) => cell.mergeTiles());
+	addScore(mergedValues.reduce((sum, value) => sum + value, 0));
+	const justWon = !hasWon && mergedValues.some((value) => value >= WIN_VALUE);
+	if (justWon) {
+		hasWon = true;
+		localStorage.setItem("2048-whiz-won", "true");
+	}
 
 	const newTile = new Tile(gameBoard);
 	grid.randomEmptyCell().tile = newTile;
@@ -123,9 +189,12 @@ async function handleInput(e) {
 	);
 
 	if (!canMoveUp() && !canMoveDown() && !canMoveLeft() && !canMoveRight()) {
+		isInputLocked = true;
+		queuedKeys = [];
 		const gameOver = document.getElementById("game-over");
 		localStorage.setItem("2048-whiz-score", 0);
 		localStorage.removeItem("2048-whiz-gameState");
+		localStorage.removeItem("2048-whiz-won");
 		newTile.awaitForTransition(true).then(() => {
 			setTimeout(() => {
 				gameOver.classList.add("show");
@@ -134,7 +203,20 @@ async function handleInput(e) {
 		return;
 	}
 
-	setUpInput();
+	if (justWon) {
+		// Pause until the player chooses to keep going
+		isInputLocked = true;
+		queuedKeys = [];
+		const gameWon = document.getElementById("game-won");
+		newTile.awaitForTransition(true).then(() => {
+			setTimeout(() => {
+				gameWon.classList.add("show");
+			}, 300);
+		});
+		return;
+	}
+
+	playQueuedKey();
 }
 
 function moveUp() {
