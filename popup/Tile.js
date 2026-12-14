@@ -1,3 +1,22 @@
+const DARK_TEXT = "hsl(200, 25%, 10%)";
+const LIGHT_TEXT = "#fff";
+// One color per tile above 2048 (up to 131072) so big tiles stay distinct
+const BIG_TILE_HUES = [265, 320, 0, 25, 145, 175];
+
+// 2 to 2048 go from light to dark blue; bigger tiles get their own color
+function tileColors(value) {
+	const power = Math.log2(value);
+	if (power <= 11) {
+		const lightness = 100 - power * 8;
+		return {
+			background: `hsl(200, 50%, ${lightness}%)`,
+			text: lightness > 50 ? DARK_TEXT : LIGHT_TEXT,
+		};
+	}
+	const hue = BIG_TILE_HUES[(power - 12) % BIG_TILE_HUES.length];
+	return { background: `hsl(${hue}, 55%, 32%)`, text: LIGHT_TEXT };
+}
+
 export default class Tile {
 	#tileElement;
 	#x;
@@ -19,17 +38,9 @@ export default class Tile {
 	set value(value) {
 		this.#value = value;
 		this.#tileElement.innerText = value;
-		const power = Math.log2(value);
-		const backgroundLightness = 100 - power * 8;
-		const textLightness = backgroundLightness <= 50 ? 80 : 20;
-		this.#tileElement.style.setProperty(
-			"--background-lightness",
-			`${backgroundLightness}%`
-		);
-		this.#tileElement.style.setProperty(
-			"--text-lightness",
-			`${textLightness}%`
-		);
+		const { background, text } = tileColors(value);
+		this.#tileElement.style.setProperty("--tile-background", background);
+		this.#tileElement.style.setProperty("--tile-text", text);
 	}
 
 	set x(value) {

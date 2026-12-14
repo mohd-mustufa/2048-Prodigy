@@ -46,8 +46,8 @@ body {
 	);
 	border-radius: 3px;
 	font-weight: bold;
-	background-color: hsl(200, 50%, var(--background-lightness));
-	color: hsl(200, 25%, var(--text-lightness));
+	background-color: var(--tile-background);
+	color: var(--tile-text);
 	animation: show 200ms ease-in-out;
 	transition: 100ms ease-in-out;
 }
