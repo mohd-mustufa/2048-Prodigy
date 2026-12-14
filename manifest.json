@@ -5,7 +5,12 @@
 	"manifest_version": 3,
 
 	"action": {
-		"default_popup": "/popup/index.html"
+		"default_popup": "/popup/index.html",
+		"default_icon": {
+			"16": "/images/img_16.png",
+			"24": "/images/img_24.png",
+			"32": "/images/img_32.png"
+		}
 	},
 	"icons": {
 		"16": "/images/img_16.png",
