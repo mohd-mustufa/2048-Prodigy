@@ -45,15 +45,17 @@ export default class Tile {
 		this.#tileElement.remove();
 	}
 
+	// Resolves when the tile's slide (or its "show" animation) finishes.
 	awaitForTransition(animation = false) {
 		return new Promise((resolve) => {
-			this.#tileElement.addEventListener(
-				animation ? "animationend" : "transitionend",
-				resolve,
-				{
-					once: true,
-				}
-			);
+			const eventName = animation ? "animationend" : "transitionend";
+			const done = (e) => {
+				// Only the slide counts; ignore e.g. the color fade after a merge
+				if (!animation && e.propertyName !== "top" && e.propertyName !== "left") return;
+				this.#tileElement.removeEventListener(eventName, done);
+				resolve();
+			};
+			this.#tileElement.addEventListener(eventName, done);
 		});
 	}
 }
