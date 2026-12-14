@@ -94,10 +94,6 @@ body {
 	padding: 5px;
 }
 
-.score-div > #score {
-	margin-right: 5px;
-}
-
 #score::before {
 	content: "Score";
 	display: block;
