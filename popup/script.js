@@ -80,6 +80,7 @@ function setUpInput() {
 }
 
 async function handleInput(e) {
+	const moveGrid = grid;
 	switch (e.key) {
 		case "ArrowUp":
 			if (!canMoveUp()) {
@@ -113,6 +114,9 @@ async function handleInput(e) {
 			setUpInput();
 			return;
 	}
+	// A new game was started while this move was animating: drop this move
+	if (grid !== moveGrid) return;
+
 	grid.cells.forEach((cell) => cell.mergeTiles());
 
 	const newTile = new Tile(gameBoard);
