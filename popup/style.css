@@ -52,6 +52,15 @@ body {
 	transition: 100ms ease-in-out;
 }
 
+/* Shrink long numbers so they fit in the tile */
+.tile[data-digits="5"] {
+	font-size: 18px;
+}
+
+.tile[data-digits="6"] {
+	font-size: 15px;
+}
+
 @keyframes show {
 	0% {
 		opacity: 0.5;

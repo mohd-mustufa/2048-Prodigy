@@ -38,6 +38,7 @@ export default class Tile {
 	set value(value) {
 		this.#value = value;
 		this.#tileElement.innerText = value;
+		this.#tileElement.dataset.digits = String(value).length;
 		const { background, text } = tileColors(value);
 		this.#tileElement.style.setProperty("--tile-background", background);
 		this.#tileElement.style.setProperty("--tile-text", text);
