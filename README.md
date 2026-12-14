@@ -41,10 +41,6 @@ You are welcome to provide any feedback or suggestions that you may have. Feel f
 
 Contributions to this project are highly appreciated. If you'd like to make any improvements, simply fork the repository and submit a pull request with your changes.
 
-## License
-
-This project is licensed under the [MIT License](LICENSE).
-
 <hr>
 
 Are you ready to test your skills and become the 2048 Prodigy? Dive into this incredible game and discover the heights of your cognitive prowess!
