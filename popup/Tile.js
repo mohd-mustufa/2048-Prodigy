@@ -4,7 +4,8 @@ export default class Tile {
 	#y;
 	#value;
 
-	constructor(tileContainer, value = Math.random() >= 0.2 ? 2 : 4) {
+	// New tiles are a 2 (90%) or a 4 (10%), as in the original game
+	constructor(tileContainer, value = Math.random() < 0.9 ? 2 : 4) {
 		this.#tileElement = document.createElement("div");
 		this.#tileElement.classList.add("tile");
 		tileContainer.append(this.#tileElement);
